@@ -240,7 +240,18 @@ class ServerController extends AbstractServerController
             case 0:
                 // insert mode
                 $tpl_data['titlemode'] = psm_get_lang('system', 'insert');
-                $tpl_data['edit_value_warning_threshold'] = '1';
+
+                // pre-fill with the defaults from Config > Server defaults
+                // (a failed save shows the posted values instead, below)
+                $defaults = \psm\Module\Config\Controller\ConfigController::serverDefaults();
+                $conf = function ($key) use ($defaults) {
+                    return psm_get_conf($key, $defaults[$key]);
+                };
+                $tpl_data['edit_value_warning_threshold'] = $conf('default_warning_threshold');
+                $tpl_data['edit_value_timeout'] = $conf('default_timeout');
+                foreach (array('email', 'sms', 'pushover', 'telegram', 'jabber') as $channel) {
+                    $tpl_data['edit_' . $channel . '_selected'] = $conf('default_' . $channel);
+                }
 
                 $edit_server = $_POST;
                 // keep the users ticked before a failed save

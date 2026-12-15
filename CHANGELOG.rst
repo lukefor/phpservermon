@@ -21,6 +21,8 @@ Not yet released
   their original line breaks; placeholder messages keep the normal font.
 * Fixed: server outputs and errors on the server details page were HTML-escaped twice (a quote showed as &quot;).
 * Fixed: ``User::setUserPref()`` updated every preference row of the user instead of only the given key.
+* Config: new "Server defaults" tab to set the warning threshold, timeout and notification channels that are
+  pre-filled when adding a server (existing servers are not changed).
 
 v4.0.0 (released November 26, 2026)
 -----------------------------------

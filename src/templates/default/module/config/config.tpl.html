@@ -32,6 +32,11 @@
                role="tab" aria-controls="config-jabber" aria-selected="{% if jabber_active %}true{% else %}false{% endif %}">{{
                 label_tab_jabber }}</a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link {{ server_defaults_active }}" id="config-server-defaults-tab" data-toggle="tab" href="#config-server-defaults"
+               role="tab" aria-controls="config-server-defaults" aria-selected="{% if server_defaults_active %}true{% else %}false{% endif %}">{{
+                label_tab_server_defaults }}</a>
+        </li>
     </ul>
     <!-- Tab panes -->
     <div class="tab-content">
@@ -177,6 +182,20 @@
                 {{ macro.button_test("testJabber", label_test) }}
                 {{ macro.input_hidden("test_jabber", "0") }}
                 {{ macro.button_save("jabber_submit",  label_save) }}
+            </fieldset>
+        </div>
+        <div class="tab-pane {{ server_defaults_active }}" id="config-server-defaults" role="tabpanel" aria-labelledby="config-server-defaults-tab">
+            <fieldset>
+                <legend>{{ label_settings_server_defaults }}</legend>
+                <p class="text-muted">{{ label_server_defaults_description }}</p>
+                {{ macro.input_field("number", "default_warning_threshold", null, "default_warning_threshold", label_warning_threshold, default_warning_threshold, "1", "5", "default_warning_threshold_help", label_warning_threshold_description) }}
+                {{ macro.input_field("number", "default_timeout", null, "default_timeout", label_timeout, default_timeout, default_timeout_placeholder, "10", "default_timeout_help", label_default_timeout_description, label_seconds) }}
+                {{ macro.input_select_monitoring("default_email", "default_email", label_send_email, default_email, label_yes, label_no) }}
+                {{ macro.input_select_monitoring("default_sms", "default_sms", label_send_sms, default_sms, label_yes, label_no) }}
+                {{ macro.input_select_monitoring("default_pushover", "default_pushover", label_send_pushover, default_pushover, label_yes, label_no) }}
+                {{ macro.input_select_monitoring("default_telegram", "default_telegram", label_send_telegram, default_telegram, label_yes, label_no) }}
+                {{ macro.input_select_monitoring("default_jabber", "default_jabber", label_send_jabber, default_jabber, label_yes, label_no) }}
+                {{ macro.button_save("server_defaults_submit", label_save) }}
             </fieldset>
         </div>
     </div>

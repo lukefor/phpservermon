@@ -376,6 +376,11 @@ $sm_lang = array(
         'tab_pushover' => 'Pushover',
         'tab_telegram' => 'Telegram',
         'tab_jabber' => 'Jabber',
+        'tab_server_defaults' => 'Server defaults',
+        'settings_server_defaults' => 'Defaults for new servers',
+        'server_defaults_description' => 'These values are pre-filled when you add a new server. Existing servers are
+            not changed.',
+        'default_timeout_description' => 'Leave empty to use the global default of %d seconds.',
         'settings_email' => 'Email settings',
         'settings_sms' => 'Text message settings',
         'settings_pushover' => 'Pushover settings',

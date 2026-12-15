@@ -182,6 +182,12 @@ class ConfigController extends AbstractController
         $tpl_data['password_encrypt_key'] = isset($config['password_encrypt_key']) ?
             $config['password_encrypt_key'] : sha1(microtime());
 
+        // defaults for new servers
+        $tpl_data['default_timeout_placeholder'] = PSM_CURL_TIMEOUT;
+        foreach (self::serverDefaults() as $key => $default) {
+            $tpl_data[$key] = isset($config[$key]) ? $config[$key] : $default;
+        }
+
         foreach ($this->checkboxes as $input_key) {
             $tpl_data[$input_key . '_checked'] =
                 (isset($config[$input_key]) && (int) $config[$input_key] == 1)
@@ -234,6 +240,14 @@ class ConfigController extends AbstractController
                 'log_retention_period' => intval(psm_POST('log_retention_period', 365)),
                 'password_encrypt_key' => psm_POST('password_encrypt_key', sha1(microtime()))
             );
+            // defaults for new servers
+            $threshold = intval(psm_POST('default_warning_threshold', 1));
+            $clean['default_warning_threshold'] = $threshold > 0 ? $threshold : 1;
+            $timeout = intval(psm_POST('default_timeout', 0));
+            $clean['default_timeout'] = $timeout > 0 ? $timeout : '';
+            foreach (array('email', 'sms', 'pushover', 'telegram', 'jabber') as $channel) {
+                $clean['default_' . $channel] = psm_POST('default_' . $channel) === 'no' ? 'no' : 'yes';
+            }
 	        foreach ($this->checkboxes as $input_key) {
                 $clean[$input_key] = (isset($_POST[$input_key])) ? '1' : '0';
             }
@@ -284,6 +298,8 @@ class ConfigController extends AbstractController
                 $this->default_tab = 'telegram';
             } elseif (isset($_POST['jabber_submit']) || !empty($_POST['test_jabber'])) {
 	            $this->default_tab = 'jabber';
+            } elseif (isset($_POST['server_defaults_submit'])) {
+                $this->default_tab = 'server_defaults';
             }
         }
         return $this->runAction('index');
@@ -428,6 +444,24 @@ class ConfigController extends AbstractController
 	    // @todo possible to set message via ajax with callback ...
     }
 
+    /**
+     * Config keys (and their fallback values) for the defaults used when adding a new server.
+     * Values are stored like the server's own fields: a number, '' (= use PSM_CURL_TIMEOUT) or 'yes'/'no'.
+     * @return array
+     */
+    public static function serverDefaults()
+    {
+        return array(
+            'default_warning_threshold' => '1',
+            'default_timeout' => '',
+            'default_email' => 'yes',
+            'default_sms' => 'yes',
+            'default_pushover' => 'yes',
+            'default_telegram' => 'yes',
+            'default_jabber' => 'yes',
+        );
+    }
+
     protected function getLabels()
     {
         return array(
@@ -436,6 +470,23 @@ class ConfigController extends AbstractController
             'label_tab_pushover' => psm_get_lang('config', 'tab_pushover'),
             'label_tab_telegram' => psm_get_lang('config', 'tab_telegram'),
 	        'label_tab_jabber' => psm_get_lang('config', 'tab_jabber'),
+            'label_tab_server_defaults' => psm_get_lang('config', 'tab_server_defaults'),
+            'label_settings_server_defaults' => psm_get_lang('config', 'settings_server_defaults'),
+            'label_server_defaults_description' => psm_get_lang('config', 'server_defaults_description'),
+            'label_default_timeout_description' => sprintf(
+                psm_get_lang('config', 'default_timeout_description'),
+                PSM_CURL_TIMEOUT
+            ),
+            'label_warning_threshold' => psm_get_lang('servers', 'warning_threshold'),
+            'label_warning_threshold_description' => psm_get_lang('servers', 'warning_threshold_description'),
+            'label_timeout' => psm_get_lang('servers', 'timeout'),
+            'label_send_email' => psm_get_lang('servers', 'send_email'),
+            'label_send_sms' => psm_get_lang('servers', 'send_sms'),
+            'label_send_pushover' => psm_get_lang('servers', 'send_pushover'),
+            'label_send_telegram' => psm_get_lang('servers', 'send_telegram'),
+            'label_send_jabber' => psm_get_lang('servers', 'send_jabber'),
+            'label_yes' => psm_get_lang('system', 'yes'),
+            'label_no' => psm_get_lang('system', 'no'),
             'label_settings_email' => psm_get_lang('config', 'settings_email'),
             'label_settings_sms' => psm_get_lang('config', 'settings_sms'),
             'label_settings_pushover' => psm_get_lang('config', 'settings_pushover'),
