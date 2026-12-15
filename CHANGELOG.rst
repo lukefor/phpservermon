@@ -4,7 +4,13 @@ Changelog
 
 Not yet released
 ----------------
-\-
+
+* Fixed: when adding a server, the users list showed empty options that couldn't be selected, so users
+  could only be assigned by editing the server afterwards.
+* Servers page: the row actions menu is replaced by inline icons (view, edit, pause/resume monitoring, delete);
+  pause/resume is new (admins only, POST with CSRF token).
+* Servers page: new Users column showing who each server is assigned to (admins only).
+* Servers page uses the full width of the window.
 
 v4.0.0 (released November 26, 2026)
 -----------------------------------

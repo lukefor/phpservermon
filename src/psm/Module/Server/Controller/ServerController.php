@@ -50,12 +50,12 @@ class ServerController extends AbstractServerController
 
         $this->setCSRFKey('server');
         $this->setActions(array(
-            'index', 'edit', 'save', 'delete', 'view',
+            'index', 'edit', 'save', 'delete', 'view', 'toggle',
         ), 'index');
 
-        // make sure only admins are allowed to edit/delete servers:
+        // make sure only admins are allowed to edit/delete/enable/disable servers:
         $this->setMinUserLevelRequiredForAction(PSM_USER_ADMIN, array(
-            'delete', 'edit', 'save'
+            'delete', 'edit', 'save', 'toggle'
         ));
         $this->twig->addGlobal('subtitle', psm_get_lang('menu', 'server'));
     }
@@ -69,6 +69,8 @@ class ServerController extends AbstractServerController
         $tpl_data['user_level'] = $this->getUser()->getUserLevel();
         $sidebar = new \psm\Util\Module\Sidebar($this->twig);
         $this->setSidebar($sidebar);
+        // the server table has many columns; let it use the whole viewport
+        $this->full_width = true;
 
         // check if user is admin, in that case we add the buttons
         if ($this->getUser()->getUserLevel() == PSM_USER_ADMIN) {
@@ -108,7 +110,21 @@ class ServerController extends AbstractServerController
         $servers = $this->getServers();
         $server_count = count($servers);
 
+        // users assigned to each server, for the Users column (admins only, like the users page)
+        $server_users = array();
+        if ($this->getUser()->getUserLevel() == PSM_USER_ADMIN) {
+            $rows = $this->db->query(
+                'SELECT `us`.`server_id`, `u`.`name` FROM `' . PSM_DB_PREFIX . 'users_servers` AS `us`
+                 JOIN `' . PSM_DB_PREFIX . 'users` AS `u` ON `u`.`user_id` = `us`.`user_id`
+                 ORDER BY `u`.`name`'
+            );
+            foreach ((array) $rows as $row) {
+                $server_users[$row['server_id']][] = $row['name'];
+            }
+        }
+
         for ($x = 0; $x < $server_count; $x++) {
+            $servers[$x]['users'] = $server_users[$servers[$x]['server_id']] ?? array();
             if ($servers[$x]['type'] == 'website') {
                 // add link to label
                 $ip = $servers[$x]['ip'];
@@ -172,8 +188,6 @@ class ServerController extends AbstractServerController
             $tpl_data['url_go_back'] = psm_build_url(array('mod' => 'server'));
         }
 
-        $tpl_data['users'] = $this->db->select(PSM_DB_PREFIX . 'users', null, array('user_id', 'name'), '', 'name');
-
         switch ($this->server_id) {
             case 0:
                 // insert mode
@@ -181,6 +195,8 @@ class ServerController extends AbstractServerController
                 $tpl_data['edit_value_warning_threshold'] = '1';
 
                 $edit_server = $_POST;
+                // keep the users ticked before a failed save
+                $user_idc_selected = (array) psm_POST('user_id', array());
                 break;
             default:
                 // edit mode
@@ -193,17 +209,19 @@ class ServerController extends AbstractServerController
                 $tpl_data['titlemode'] = psm_get_lang('system', 'edit') . ' ' . $edit_server['label'];
 
                 $user_idc_selected = $this->getServerUsers($this->server_id);
-                foreach ($tpl_data['users'] as &$user) {
-                    $user['id'] = $user['user_id'];
-                    unset($user['user_id']);
-                    $user['label'] = $user['name'];
-                    unset($user['name']);
-                    if (in_array($user['id'], $user_idc_selected)) {
-                        $user['edit_selected'] = 'selected="selected"';
-                    }
-                }
-
                 break;
+        }
+
+        // Build the user options for both insert and edit mode
+        // (previously only edit mode did this, so "add server" showed empty, valueless options).
+        $tpl_data['users'] = array();
+        $users = $this->db->select(PSM_DB_PREFIX . 'users', null, array('user_id', 'name'), '', 'name');
+        foreach ($users as $user) {
+            $tpl_data['users'][] = array(
+                'id' => $user['user_id'],
+                'label' => $user['name'],
+                'edit_selected' => in_array($user['user_id'], $user_idc_selected) ? 'selected="selected"' : '',
+            );
         }
 
         if (!empty($edit_server)) {
@@ -435,6 +453,35 @@ class ServerController extends AbstractServerController
     }
 
     /**
+     * Enable or disable monitoring for a server (POST only, CSRF-checked by the router)
+     */
+    protected function executeToggle()
+    {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $this->server_id > 0) {
+            $server = $this->db->selectRow(
+                PSM_DB_PREFIX . 'servers',
+                array('server_id' => $this->server_id),
+                array('server_id', 'label', 'active')
+            );
+            if (empty($server)) {
+                $this->addMessage(psm_get_lang('servers', 'error_server_no_match'), 'error');
+            } else {
+                $active = ($server['active'] === 'yes') ? 'no' : 'yes';
+                $this->db->save(
+                    PSM_DB_PREFIX . 'servers',
+                    array('active' => $active),
+                    array('server_id' => $this->server_id)
+                );
+                $this->addMessage(sprintf(
+                    psm_get_lang('servers', $active === 'yes' ? 'monitoring_enabled' : 'monitoring_disabled'),
+                    htmlspecialchars($server['label'])
+                ), 'success');
+            }
+        }
+        return $this->runAction('index');
+    }
+
+    /**
      * Prepare the view template
      */
     protected function executeView()
@@ -573,6 +620,8 @@ class ServerController extends AbstractServerController
             'label_last_error' => psm_get_lang('servers', 'last_error'),
             'label_last_error_output' => psm_get_lang('servers', 'last_error_output'),
             'label_monitoring' => psm_get_lang('servers', 'monitoring'),
+            'label_enable_monitoring' => psm_get_lang('servers', 'enable_monitoring'),
+            'label_disable_monitoring' => psm_get_lang('servers', 'disable_monitoring'),
             'label_email' => psm_get_lang('servers', 'email'),
             'label_send_email' => psm_get_lang('servers', 'send_email'),
             'label_sms' => psm_get_lang('servers', 'sms'),

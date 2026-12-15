@@ -65,6 +65,12 @@ abstract class AbstractController implements ControllerInterface
     protected $add_footer = true;
 
     /**
+     * Use the full viewport width for the page content (fluid container) instead of the fixed-width one
+     * @var boolean $full_width
+     */
+    protected $full_width = false;
+
+    /**
      * Add menu to page?
      * @var boolean $add_menu
      * @see addMenu()
@@ -220,6 +226,7 @@ abstract class AbstractController implements ControllerInterface
                 'title' => strtoupper(psm_get_lang('system', 'title')),
                 'label_back_to_top' => psm_get_lang('system', 'back_to_top'),
                 'add_footer' => $this->add_footer,
+                'full_width' => $this->full_width,
                 'version' => 'v' . PSM_VERSION,
                 'messages' => $this->getMessages(),
                 'html_content' => $html,

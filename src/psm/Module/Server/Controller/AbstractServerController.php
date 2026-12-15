@@ -144,7 +144,7 @@ abstract class AbstractServerController extends AbstractController
         $server['last_error_output'] = htmlentities($server['last_error_output'] ?? '');
         $server['last_output'] = htmlentities($server['last_output'] ?? '');
 
-        $url_actions = array('delete', 'edit', 'view');
+        $url_actions = array('delete', 'edit', 'view', 'toggle');
         foreach ($url_actions as $action) {
             $server['url_' . $action] = psm_build_url(array(
                 'mod' => 'server',
