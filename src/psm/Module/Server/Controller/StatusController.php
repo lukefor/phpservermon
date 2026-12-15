@@ -86,6 +86,7 @@ class StatusController extends AbstractServerController
                 continue;
             }
             $server['last_checked_nice'] = psm_timespan($server['last_check']);
+            $server['rtime'] = psm_format_latency($server['rtime']);
             $server['last_online_nice'] = psm_timespan($server['last_online']);
             $server['last_offline_nice'] = psm_timespan($server['last_offline']);
             $server['last_offline_duration_nice'] = "";

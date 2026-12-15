@@ -504,6 +504,25 @@ namespace {
     }
 
 /**
+ * Format a latency (stored in seconds) for display in milliseconds.
+ *
+ * 1 ms and above is shown as whole milliseconds ("19 ms"); below 1 ms with at most one decimal ("0.4 ms").
+ *
+ * @param float|string|null $seconds
+ * @return string
+ */
+    function psm_format_latency($seconds)
+    {
+        $ms = (float) $seconds * 1000;
+        if (round($ms, 1) < 1) {
+            $value = rtrim(rtrim(number_format(round($ms, 1), 1, '.', ''), '0'), '.');
+        } else {
+            $value = number_format($ms, 0, '.', '');
+        }
+        return $value . ' ms';
+    }
+
+/**
  * Get a "nice" timespan message
  *
  * Source: http://www.interactivetools.com/forum/forum-posts.php?postNum=2208966

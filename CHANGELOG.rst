@@ -10,7 +10,17 @@ Not yet released
 * Servers page: the row actions menu is replaced by inline icons (view, edit, pause/resume monitoring, delete);
   pause/resume is new (admins only, POST with CSRF token).
 * Servers page: new Users column showing who each server is assigned to (admins only).
-* Servers page uses the full width of the window.
+* Servers page uses the full width of the window. Columns are sized from their content (short columns shrink
+  to fit, Label/Domain/Users get the rest) and long addresses wrap after . / ? & =.
+* Servers page: all columns are sortable (click a header; Enter/Space work too); the last sort is remembered
+  in the browser. Latency, dates and monitoring sort by their underlying values.
+* Servers page: "Hide disabled" / "Show disabled" button, remembered per user.
+* Latency is shown in milliseconds everywhere (whole ms from 1 ms, one decimal below), including the
+  history graphs' axes and tooltips.
+* Server details: last output / last error output that are actual responses are shown in monospace with
+  their original line breaks; placeholder messages keep the normal font.
+* Fixed: server outputs and errors on the server details page were HTML-escaped twice (a quote showed as &quot;).
+* Fixed: ``User::setUserPref()`` updated every preference row of the user instead of only the given key.
 
 v4.0.0 (released November 26, 2026)
 -----------------------------------

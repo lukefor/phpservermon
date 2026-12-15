@@ -20,11 +20,17 @@
 		<span id="needle" style="transform: rotate({{ ((graph.uptime|round/100)*180)|round }}deg);"></span>
 	</div><br>
 	{% endif %}
-		{{ graph.info.0.label }}: {{ graph.info.0.value }}s
+		{{ graph.info.0.label }}: {{ graph.info.0.value }}
 </div>
 
 {% if graph.id == 'history_short' %}
 <script>
+	// latency in ms: whole ms from 1 ms up, at most one decimal below 1 ms (same as psm_format_latency())
+	function psmFormatLatency(ms) {
+		ms = Number(ms);
+		var v = Math.round(ms * 10) / 10;
+		return (v < 1 ? String(v) : String(Math.round(ms))) + ' ms';
+	}
 	var historyShort = new Chart(document.getElementById("{{ graph.id }}").getContext('2d'), {
 		type: 'line',
 		data: {
@@ -53,10 +59,19 @@
 			]
 		},
 		options: {	
+			tooltips: {
+				callbacks: {
+					label: function (item, data) {
+						var ds = data.datasets[item.datasetIndex];
+						return item.datasetIndex === 0 ? ds.label : ds.label + ': ' + psmFormatLatency(item.yLabel);
+					}
+				}
+			},
 			scales: {
 				yAxes: [{
 					ticks: {
-						min: 0.0
+						min: 0.0,
+						callback: psmFormatLatency
 					}
 				}],
 				xAxes: [{
@@ -112,12 +127,18 @@
 				easing: 'easeInOutExpo',
 			},
 			tooltips: {
-				mode: 'index'
+				mode: 'index',
+				callbacks: {
+					label: function (item, data) {
+						return data.datasets[item.datasetIndex].label + ': ' + psmFormatLatency(item.yLabel);
+					}
+				}
 			},
 			scales: {
 				yAxes: [{
 					ticks: {
-						min: 0.0
+						min: 0.0,
+						callback: psmFormatLatency
 					}
 				}],
 				xAxes: [{

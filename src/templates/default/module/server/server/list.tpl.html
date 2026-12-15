@@ -1,23 +1,39 @@
 {% import 'main/macros.tpl.html' as macro %}
 {{ macro.table_search(label_search) }}
+<style>
+	/* The theme sets "table { table-layout: fixed }" and "th, td { max-width: 1px }" globally, which forces
+	   fixed column widths. Size this table's columns from their content instead: the narrow columns shrink
+	   to fit (width: 1% + nowrap) and Label/Domain/Users share the remaining width. */
+	.psm-server-list { table-layout: auto; }
+	.psm-server-list th, .psm-server-list td { max-width: none; }
+	.psm-server-list th.psm-sortable { cursor: pointer; user-select: none; }
+	.psm-server-list .psm-col-main { min-width: 10rem; }
+	.psm-server-list .psm-actions a, .psm-server-list .psm-actions button { display: inline-flex; align-items: center; justify-content: center; }
+	/* the theme gives every link/button a 44px minimum (touch targets); keep that on phones, use 32px from md up */
+	@media (min-width: 768px) {
+		.psm-server-list .psm-actions a, .psm-server-list .psm-actions button { min-width: 2rem !important; min-height: 2rem !important; }
+	}
+	.psm-server-list th.psm-sortable:hover { text-decoration: underline; }
+</style>
 <div class="table-responsive w-100">
-	<table class="table table-striped table-hover table-bordered">
+	<table class="table table-striped table-hover table-bordered psm-server-list">
 		<thead>
 			<tr>
 				<!--class="d-none d-lg-table-cell"-->
-                <th scope="col">{{ label_label }}</th>
-                <th scope="col">{{ label_domain }}</th>
-                <th scope="col" style="width: 5%;">{{ label_port }}</th>
-                <th scope="col" style="width: 8%;">{{ label_type }}</th>
-                <th scope="col" style="width: 8%;">{{ label_rtime }}</th>
-                <th scope="col" style="width: 10%;">{{ label_last_online }}</th>
-                <th scope="col" style="width: 10%;">{{ label_last_offline }}</th>
+                {# Label, Domain and Users share the free space; the other columns shrink to fit their content (width: 1% + nowrap). #}
+                <th scope="col" class="psm-sortable psm-col-main" data-sort-key="label" data-sort="text" tabindex="0">{{ label_label }}<span class="sort-indicator" aria-hidden="true"></span></th>
+                <th scope="col" class="psm-sortable psm-col-main" data-sort-key="domain" data-sort="text" tabindex="0">{{ label_domain }}<span class="sort-indicator" aria-hidden="true"></span></th>
+                <th scope="col" class="psm-sortable text-nowrap" style="width: 1%;" data-sort-key="port" data-sort="num" tabindex="0">{{ label_port }}<span class="sort-indicator" aria-hidden="true"></span></th>
+                <th scope="col" class="psm-sortable text-nowrap" style="width: 1%;" data-sort-key="type" data-sort="text" tabindex="0">{{ label_type }}<span class="sort-indicator" aria-hidden="true"></span></th>
+                <th scope="col" class="psm-sortable text-nowrap" style="width: 1%;" data-sort-key="latency" data-sort="num" tabindex="0">{{ label_rtime }}<span class="sort-indicator" aria-hidden="true"></span></th>
+                <th scope="col" class="psm-sortable text-nowrap" style="width: 1%;" data-sort-key="last_online" data-sort="num" tabindex="0">{{ label_last_online }}<span class="sort-indicator" aria-hidden="true"></span></th>
+                <th scope="col" class="psm-sortable text-nowrap" style="width: 1%;" data-sort-key="last_offline" data-sort="num" tabindex="0">{{ label_last_offline }}<span class="sort-indicator" aria-hidden="true"></span></th>
                 {% if user_level == 10 %}
-                <th scope="col">{{ label_users }}</th>
+                <th scope="col" class="psm-sortable" data-sort-key="users" data-sort="text" tabindex="0">{{ label_users }}<span class="sort-indicator" aria-hidden="true"></span></th>
                 {% endif %}
-                <th scope="col" style="width: 10%;">{{ label_monitoring }}</th>
+                <th scope="col" class="psm-sortable text-nowrap" style="width: 1%;" data-sort-key="monitoring" data-sort="num" tabindex="0">{{ label_monitoring }}<span class="sort-indicator" aria-hidden="true"></span></th>
                 {% if user_level == 10 %}
-                <th scope="col" class="text-nowrap">&#32</th>
+                <th scope="col" class="text-nowrap" style="width: 1%;">&#32</th>
                 {% endif %}
 			</tr>
 			<tr class="warning no-result">
@@ -27,7 +43,7 @@
 		<tbody>
 			{% for server in servers %}
 			<tr>
-				<th scope="row">
+				<th scope="row" data-sort-value="{{ server.label|lower }}">
 					<div class="content">
 						{% if server.status|lower == 'on' %}
 						<i class="fas fa-check-circle" title="{{ server.status }}"></i>&nbsp;
@@ -42,15 +58,15 @@
 					</div>
 				</th>
 				<td><div class="content">{{ server.ip|raw }}</div></td>
-				<td>{{ server.port }}</td>
-				<td>{{ server.type }}</td>
-				<td>{{ server.rtime }}</td>
-				<td><div class="content">{{ server.last_online }}</div></td>
-				<td><div class="content">{{ server.last_offline }}</div></td>
+				<td class="text-nowrap" data-sort-value="{{ server.port ?: 0 }}">{{ server.port }}</td>
+				<td class="text-nowrap">{{ server.type }}</td>
+				<td class="text-nowrap" data-sort-value="{{ server.sort_rtime }}">{{ server.rtime }}</td>
+				<td class="text-nowrap" data-sort-value="{{ server.sort_last_online }}">{{ server.last_online }}</td>
+				<td class="text-nowrap" data-sort-value="{{ server.sort_last_offline }}">{{ server.last_offline }}</td>
 				{% if user_level == 10 %}
 				<td><div class="content">{{ server.users|join(', ') }}</div></td>
 				{% endif %}
-				<td>
+				<td class="text-nowrap" data-sort-value="{{ server.sort_monitoring }}">
 					{% if server.active|lower == 'yes'%}
 						<i class="fas fa-eye" title="{{ server.active_title }}"></i>
 					{% else %}
@@ -82,7 +98,7 @@
 					{% endif %}
 				</td>
 				{% if user_level == 10 %}
-				<td class="text-nowrap">
+				<td class="text-nowrap psm-actions">
 					<div class="d-flex flex-nowrap align-items-center">
 						<a class="px-1" href="{{ server.url_view|raw }}" title="{{ label_view }}" aria-label="{{ label_view }}">
 							<i class="fas fa-eye"></i>
@@ -113,4 +129,81 @@
 			{% endfor %}
 		</tbody>
 	</table>
-</div>
+</div><script>
+	// Sortable columns: click (or Enter/Space on) a header to sort, again to reverse. Cells with a
+	// data-sort-value sort by that (raw latency, timestamps, monitoring rank); others by their text.
+	// The last sort is remembered in this browser.
+	(function () {
+		var table = document.querySelector('.psm-server-list');
+		if (!table || !table.tHead || !table.tBodies.length) {
+			return;
+		}
+		var tbody = table.tBodies[0];
+		var headers = table.tHead.rows[0].cells;
+		var storageKey = 'psm_server_list_sort';
+
+		function sortValue(row, index, type) {
+			var cell = row.cells[index];
+			if (!cell) {
+				return type === 'num' ? 0 : '';
+			}
+			var value = cell.hasAttribute('data-sort-value')
+				? cell.getAttribute('data-sort-value')
+				: cell.textContent.trim().toLowerCase();
+			return type === 'num' ? (parseFloat(value) || 0) : value;
+		}
+
+		function sortBy(th, dir) {
+			var index = th.cellIndex;
+			var type = th.getAttribute('data-sort');
+			var rows = Array.prototype.slice.call(tbody.rows);
+			rows.sort(function (a, b) {
+				var x = sortValue(a, index, type);
+				var y = sortValue(b, index, type);
+				var result = type === 'num' ? x - y : x.localeCompare(y, undefined, {numeric: true});
+				return dir === 'desc' ? -result : result;
+			});
+			rows.forEach(function (row) {
+				tbody.appendChild(row);
+			});
+			for (var i = 0; i < headers.length; i++) {
+				headers[i].removeAttribute('aria-sort');
+				var indicator = headers[i].querySelector('.sort-indicator');
+				if (indicator) {
+					indicator.textContent = '';
+				}
+			}
+			th.setAttribute('aria-sort', dir === 'desc' ? 'descending' : 'ascending');
+			th.querySelector('.sort-indicator').textContent = dir === 'desc' ? ' ▼' : ' ▲';
+			try {
+				localStorage.setItem(storageKey, JSON.stringify({key: th.getAttribute('data-sort-key'), dir: dir}));
+			} catch (e) {}
+		}
+
+		Array.prototype.forEach.call(headers, function (th) {
+			if (!th.hasAttribute('data-sort')) {
+				return;
+			}
+			var activate = function () {
+				sortBy(th, th.getAttribute('aria-sort') === 'ascending' ? 'desc' : 'asc');
+			};
+			th.addEventListener('click', activate);
+			th.addEventListener('keydown', function (e) {
+				if (e.key === 'Enter' || e.key === ' ') {
+					e.preventDefault();
+					activate();
+				}
+			});
+		});
+
+		try {
+			var saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+			if (saved) {
+				var th = table.tHead.querySelector('th[data-sort-key="' + saved.key + '"]');
+				if (th) {
+					sortBy(th, saved.dir === 'desc' ? 'desc' : 'asc');
+				}
+			}
+		} catch (e) {}
+	})();
+</script>

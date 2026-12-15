@@ -114,7 +114,12 @@ abstract class AbstractServerController extends AbstractController
      */
     protected function formatServer($server)
     {
-        $server['rtime'] = round((float) $server['rtime'], 4);
+        // raw values for sorting, before they are turned into display text
+        $server['sort_rtime'] = (float) $server['rtime'];
+        $server['sort_last_online'] = empty($server['last_online']) ? 0 : (int) strtotime($server['last_online']);
+        $server['sort_last_offline'] = empty($server['last_offline']) ? 0 : (int) strtotime($server['last_offline']);
+
+        $server['rtime'] = psm_format_latency($server['rtime']);
         $server['last_online'] = psm_timespan($server['last_online']);
         $server['last_offline'] = psm_timespan($server['last_offline']);
         if ($server['last_offline'] != psm_get_lang('system', 'never')) {

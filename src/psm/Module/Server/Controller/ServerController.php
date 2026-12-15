@@ -125,12 +125,18 @@ class ServerController extends AbstractServerController
 
         for ($x = 0; $x < $server_count; $x++) {
             $servers[$x]['users'] = $server_users[$servers[$x]['server_id']] ?? array();
+            // escaped address with line-break opportunities after . / ? & = so long hosts/URLs wrap
+            // at sensible places instead of mid-word
+            $ip = (string) $servers[$x]['ip'];
+            $ip_html = '';
+            foreach (preg_split('#([./?&=])#', $ip, -1, PREG_SPLIT_DELIM_CAPTURE) as $part) {
+                $ip_html .= htmlspecialchars($part) . (preg_match('#^[./?&=]$#', $part) ? '<wbr>' : '');
+            }
             if ($servers[$x]['type'] == 'website') {
                 // add link to label
-                $ip = $servers[$x]['ip'];
-                $servers[$x]['ip'] = '<a href="' . $servers[$x]['ip'] .
-                    '" target="_blank" rel="noopener">' . $ip . '</a>';
+                $ip_html = '<a href="' . htmlspecialchars($ip) . '" target="_blank" rel="noopener">' . $ip_html . '</a>';
             }
+            $servers[$x]['ip'] = $ip_html;
             if ($servers[$x]['type'] == 'ping') {
                 $servers[$x]['port'] = '';
             }
@@ -142,12 +148,54 @@ class ServerController extends AbstractServerController
 
             $servers[$x] = $this->formatServer($servers[$x]);
         }
-        $tpl_data['servers'] = $servers;
 
         $tpl_data['config']['email'] = psm_get_conf('email_status');
         $tpl_data['config']['sms'] = psm_get_conf('sms_status');
         $tpl_data['config']['pushover'] = psm_get_conf('pushover_status');
         $tpl_data['config']['telegram'] = psm_get_conf('telegram_status');
+
+        // sort key for the Monitoring column: monitored first, then by number of notification channels shown
+        foreach ($servers as &$server) {
+            $channels = 0;
+            foreach (array('email', 'sms', 'pushover', 'telegram') as $channel) {
+                if (strtolower($server[$channel]) == 'yes' && $tpl_data['config'][$channel]) {
+                    $channels++;
+                }
+            }
+            if (strtolower($server['jabber']) == 'yes') {
+                $channels++;
+            }
+            $server['sort_monitoring'] = ($server['active'] == 'yes' ? 100 : 0) + $channels;
+        }
+        unset($server);
+
+        // optionally hide servers whose monitoring is disabled (remembered per user)
+        if (isset($_GET['hide_disabled'])) {
+            $this->getUser()->setUserPref('servers_hide_disabled', $_GET['hide_disabled'] ? 1 : 0);
+        }
+        $hide_disabled = (bool) $this->getUser()->getUserPref('servers_hide_disabled', 0);
+        $disabled_count = count(array_filter($servers, function ($server) {
+            return $server['active'] != 'yes';
+        }));
+        if ($hide_disabled) {
+            $servers = array_values(array_filter($servers, function ($server) {
+                return $server['active'] == 'yes';
+            }));
+        }
+        if ($disabled_count > 0 || $hide_disabled) {
+            $sidebar->addButton(
+                'toggle_disabled',
+                sprintf(
+                    psm_get_lang('servers', $hide_disabled ? 'show_disabled' : 'hide_disabled'),
+                    $disabled_count
+                ),
+                psm_build_url(array('mod' => 'server', 'hide_disabled' => $hide_disabled ? 0 : 1)),
+                $hide_disabled ? 'eye' : 'eye-slash',
+                'secondary',
+                psm_get_lang('servers', $hide_disabled ? 'show_disabled_title' : 'hide_disabled_title')
+            );
+        }
+        $tpl_data['servers'] = $servers;
 
         return $this->twig->render('module/server/server/list.tpl.html', $tpl_data);
     }
@@ -565,7 +613,15 @@ class ServerController extends AbstractServerController
         if (strlen($tpl_data['last_error_output']) > 255) {
             $tpl_data['last_error_output_truncated'] = substr($tpl_data['last_error_output'], 0, 255) . '...';
         }
-                
+
+        // Show actual responses (headers, body, ping output) in monospace; the updater's own
+        // placeholder messages are not responses and keep the normal font.
+        $placeholders = array('Could not get headers. probably HTTP 50x error.', '-');
+        foreach (array('last_output', 'last_error_output') as $field) {
+            $value = trim(html_entity_decode((string) $tpl_data[$field], ENT_QUOTES));
+            $tpl_data[$field . '_is_response'] = $value !== '' && !in_array($value, $placeholders, true);
+        }
+
         return $this->twig->render('module/server/server/view.tpl.html', $tpl_data);
     }
 

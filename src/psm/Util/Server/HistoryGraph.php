@@ -74,7 +74,7 @@ class HistoryGraph
             1 => $this->generateGraphHistory($server_id, $last_year, $last_week),
         );
         $info_fields = array(
-            'latency_avg' => '%01.4f',
+            'latency_avg' => 'latency',
             'uptime' => '%01.3f%%',
         );
 
@@ -88,7 +88,7 @@ class HistoryGraph
                 }
                 $graph['info'][] = array(
                     'label' => psm_get_lang('servers', $field),
-                    'value' => sprintf($format, $graph[$field]),
+                    'value' => $format === 'latency' ? psm_format_latency($graph[$field]) : sprintf($format, $graph[$field]),
                 );
             }
         }
@@ -266,11 +266,11 @@ class HistoryGraph
                         if ($record['status'] == 0) {
                             $lines['online'][] = $prev['status']
                                 // Previous datapoint was online
-                                ? '{ x: ' . ($time * 1000) . ', y: ' . $prev['latency'] . '}'
+                                ? '{ x: ' . ($time * 1000) . ', y: ' . $this->toMs($prev['latency']) . '}'
                                 // Previous datapoint was offline
                                 : '{ x: ' . ($time * 1000) . ', y: null}';
                             // new outage start
-                            $lines['offline'][] = '{ x: ' . ($time * 1000) . ', y:0.1}';
+                            $lines['offline'][] = '{ x: ' . ($time * 1000) . ', y:100}';
 
                             $prev_downtime != 0 ?: $prev_downtime = $time;
                         } else {
@@ -280,15 +280,15 @@ class HistoryGraph
                                 // Previous datapoint was online
                                 ? '{ x: ' . ($time * 1000) . ', y:null}'
                                 // Previous datapoint was offline
-                                : '{ x: ' . ($time * 1000) . ', y:0.1}';
+                                : '{ x: ' . ($time * 1000) . ', y:100}';
                             $lines['online'][] = '{ x: ' . ($time * 1000) . ', y: ' .
-                                round((float) $record[$key], 4) . '}';
+                                $this->toMs($record[$key]) . '}';
 
                             $prev_downtime == 0 ?: $downtime += ($time - $prev_downtime);
                             $prev_downtime = 0;
                         }
                     } else {
-                        $lines[$key][] = '{ x: \'' . $record['date'] . '\', y: ' . $record[$key] . '}';
+                        $lines[$key][] = '{ x: \'' . $record['date'] . '\', y: ' . $this->toMs($record[$key]) . '}';
                     }
                     $prev = $record;
                 }
@@ -300,7 +300,7 @@ class HistoryGraph
         if ($add_uptime) {
             // $prev is false when the server has no history yet (reset() on an empty array)
             if (empty($prev['status'])) {
-                $lines['offline'][] = '{ x: ' . ($now->getTimestamp() * 1000) . ', y:0.1}';
+                $lines['offline'][] = '{ x: ' . ($now->getTimestamp() * 1000) . ', y:100}';
             }
             $data['uptime'] = 100 - ($downtime / ($end_time->getTimestamp() - $start_time->getTimestamp()));
         }
@@ -319,5 +319,14 @@ class HistoryGraph
         $data['end_timestamp'] = number_format($end_time->getTimestamp(), 0, '', '') * 1000;
         $data['start_timestamp'] = number_format($start_time->getTimestamp(), 0, '', '') * 1000;
         return $data;
+    }
+    /**
+     * Latency in seconds (as stored) to milliseconds for the graphs, rounded to 0.1 ms
+     * @param float|string|null $seconds
+     * @return float
+     */
+    private function toMs($seconds)
+    {
+        return round((float) $seconds * 1000, 1);
     }
 }

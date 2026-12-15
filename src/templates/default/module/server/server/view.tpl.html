@@ -51,7 +51,7 @@
 				<li class="list-group-item">
 					<dl class="row">
 						<dt class="col-md-4">{{ label_rtime }}:</dt>
-						<dd class="col-md-8">{{ rtime }} {{ label_seconds }}</dd>
+						<dd class="col-md-8">{{ rtime }}</dd>
 					</dl>
 				</li>
 			</ul>
@@ -231,13 +231,17 @@
 				<li class="list-group-item">
 					<dl class="row">
 						<dt class="col-md-3">{{ label_last_error }}:</dt>
-						<dd class="col-md-9">{{ last_error|nl2br }}</dd>
+						<dd class="col-md-9">{{ last_error|raw|nl2br }}</dd>
 					</dl>
 				</li>
 				<li class="list-group-item">
 					<dl class="row">
 						<dt class="col-md-3">{{ label_last_output }}:</dt>
-						<dd class="col-md-9">{{ last_output_truncated|nl2br }}</dd>
+						{% if last_output_is_response %}
+						<dd class="col-md-9"><pre class="mb-0 small text-break" style="white-space: pre-wrap;">{{ last_output_truncated|raw }}</pre></dd>
+						{% else %}
+						<dd class="col-md-9">{{ last_output_truncated|raw|nl2br }}</dd>
+						{% endif %}
 						{% if last_output_truncated != last_output %}
 						<dt class="col-md-3"></dt>
 						<dd class="col-md-9">
@@ -251,7 +255,11 @@
 				<li class="list-group-item">
 					<dl class="row">
 						<dt class="col-md-3">{{ label_last_error_output }}:</dt>
-						<dd class="col-md-9">{{ last_error_output_truncated|nl2br }}</dd>
+						{% if last_error_output_is_response %}
+						<dd class="col-md-9"><pre class="mb-0 small text-break" style="white-space: pre-wrap;">{{ last_error_output_truncated|raw }}</pre></dd>
+						{% else %}
+						<dd class="col-md-9">{{ last_error_output_truncated|raw|nl2br }}</dd>
+						{% endif %}
 						{% if last_error_output_truncated != last_error_output %}
 						<dt class="col-md-3"></dt>
 						<dd class="col-md-9">
@@ -365,7 +373,7 @@
 					</button>
 				</div>
 				<div class="modal-body" style="word-wrap: break-word;">
-					{{ last_output|nl2br }}
+					{% if last_output_is_response %}<pre class="mb-0 small text-break" style="white-space: pre-wrap;">{{ last_output|raw }}</pre>{% else %}{{ last_output|raw|nl2br }}{% endif %}
 				</div>
 				<div class="modal-footer">
 					<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
@@ -384,7 +392,7 @@
 					</button>
 				</div>
 				<div class="modal-body" style="word-wrap: break-word;">
-					{{ last_error_output|nl2br }}
+					{% if last_error_output_is_response %}<pre class="mb-0 small text-break" style="white-space: pre-wrap;">{{ last_error_output|raw }}</pre>{% else %}{{ last_error_output|raw|nl2br }}{% endif %}
 				</div>
 				<div class="modal-footer">
 					<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>

@@ -523,12 +523,15 @@ class User
                 if ($this->user_preferences[$key] == $value) {
                     return; // no change
                 }
-                $sql = 'UPDATE `' . PSM_DB_PREFIX . 'users_preferences` SET `key` = ?, `value` = ? WHERE `user_id` = ?';
+                // only this key: the old query (WHERE user_id = ?) rewrote every preference row of the user
+                $sql = 'UPDATE `' . PSM_DB_PREFIX . 'users_preferences` SET `value` = ? WHERE `user_id` = ? AND `key` = ?';
+                $params = array($value, $this->user_id, $key);
             } else {
                 $sql = 'INSERT INTO `' . PSM_DB_PREFIX . 'users_preferences` SET `key` = ?, `value` = ?, `user_id` = ?';
+                $params = array($key, $value, $this->user_id);
             }
             $sth = $this->db_connection->prepare($sql);
-            $sth->execute(array($key, $value, $this->user_id));
+            $sth->execute($params);
             $this->user_preferences[$key] = $value;
         }
     }
